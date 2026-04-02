@@ -1,4 +1,33 @@
+import { ElMessage } from 'element-plus'
 import { toNumber } from 'lodash-es'
+
+/**
+ * 成功消息提示
+ */
+export const messageSuccess = (content: string) => {
+  ElMessage.success(content)
+}
+
+/**
+ * 错误消息提示
+ */
+export const messageError = (content: string) => {
+  ElMessage.error(content)
+}
+
+/**
+ * 警告消息提示
+ */
+export const messageWarning = (content: string) => {
+  ElMessage.warning(content)
+}
+
+/**
+ * 信息消息提示
+ */
+export const messageInfo = (content: string) => {
+  ElMessage.info(content)
+}
 
 /**
  *

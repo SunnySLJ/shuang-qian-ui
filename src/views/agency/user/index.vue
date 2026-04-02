@@ -100,9 +100,11 @@
 </template>
 
 <script setup lang="ts">
+import { useRouter } from 'vue-router'
 import { getAgencyUserList, upgradeAgencyUser } from '@/api/agency/user'
 import { messageSuccess } from '@/utils'
 
+const router = useRouter()
 const queryFormRef = ref(null)
 const upgradeFormRef = ref(null)
 
@@ -127,8 +129,14 @@ function handleQuery() {
   loading.value = true
   getAgencyUserList(queryParams.value)
     .then((data) => {
-      list.value = data.list || []
-      total.value = data.total || 0
+      // 后端返回的是数组格式，后续实现分页后会返回 { list, total } 格式
+      if (Array.isArray(data)) {
+        list.value = data
+        total.value = data.length
+      } else {
+        list.value = data.list || []
+        total.value = data.total || 0
+      }
     })
     .finally(() => {
       loading.value = false
@@ -159,8 +167,10 @@ function handleSubmitUpgrade() {
 
 /** 查看详情 */
 function handleDetail(row: any) {
-  // TODO: 实现详情页
-  console.log('查看详情:', row)
+  router.push({
+    path: '/agency/user/detail',
+    query: { id: row.id }
+  })
 }
 
 onMounted(() => {

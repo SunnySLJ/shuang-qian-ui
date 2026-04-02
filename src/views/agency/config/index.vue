@@ -54,7 +54,8 @@ function getList() {
   loading.value = true
   getAgencyConfigList()
     .then((data) => {
-      list.value = data || []
+      // 后端返回的是数组格式
+      list.value = Array.isArray(data) ? data : []
     })
     .finally(() => {
       loading.value = false

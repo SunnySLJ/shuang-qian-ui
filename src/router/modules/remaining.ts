@@ -713,12 +713,31 @@ const remainingRouter: AppRouteRecordRaw[] = [
         }
       },
       {
+        path: 'user/detail',
+        component: () => import('@/views/agency/user/detail.vue'),
+        name: 'AgencyUserDetail',
+        meta: {
+          title: '代理详情',
+          icon: 'ep:document',
+          hidden: true
+        }
+      },
+      {
         path: 'config',
         component: () => import('@/views/agency/config/index.vue'),
         name: 'AgencyConfig',
         meta: {
           title: '代理配置',
           icon: 'ep:setting'
+        }
+      },
+      {
+        path: 'point',
+        component: () => import('@/views/agency/point/index.vue'),
+        name: 'AgencyPoint',
+        meta: {
+          title: '积分分配',
+          icon: 'ep:coin'
         }
       }
     ]
