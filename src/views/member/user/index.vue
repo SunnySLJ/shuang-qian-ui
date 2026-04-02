@@ -214,6 +214,7 @@ import UserPointUpdateForm from './components/UserPointUpdateForm.vue'
 import UserBalanceUpdateForm from './components/UserBalanceUpdateForm.vue'
 import { CouponSendForm } from '@/views/mall/promotion/coupon/components'
 import { checkPermi } from '@/utils/permission'
+import type { MemberUserVO } from '@/types/member'
 
 defineOptions({ name: 'MemberUser' })
 
@@ -221,7 +222,7 @@ const message = useMessage() // 消息弹窗
 
 const loading = ref(true) // 列表的加载中
 const total = ref(0) // 列表的总页数
-const list = ref([]) // 列表的数据
+const list = ref<MemberUserVO[]>([]) // 列表的数据
 const queryParams = reactive({
   pageNo: 1,
   pageSize: 10,
@@ -244,8 +245,15 @@ const getList = async () => {
   loading.value = true
   try {
     const data = await UserApi.getUserPage(queryParams)
-    list.value = data.list
-    total.value = data.total
+    if (data.code === 0) {
+      list.value = data.data?.list || []
+      total.value = data.data?.total || 0
+    } else {
+      message.error(data.msg || '查询失败')
+    }
+  } catch (error) {
+    console.error('查询列表失败:', error)
+    message.error('查询列表失败')
   } finally {
     loading.value = false
   }
@@ -276,7 +284,7 @@ const openForm = (type: string, id?: number) => {
 }
 
 /** 表格选中事件 */
-const handleSelectionChange = (rows: UserApi.UserVO[]) => {
+const handleSelectionChange = (rows: MemberUserVO[]) => {
   selectedIds.value = rows.map((row) => row.id)
 }
 
@@ -291,7 +299,7 @@ const openCoupon = () => {
 }
 
 /** 操作分发 */
-const handleCommand = (command: string, row: UserApi.UserVO) => {
+const handleCommand = (command: string, row: MemberUserVO) => {
   switch (command) {
     case 'handleUpdate':
       openForm('update', row.id)

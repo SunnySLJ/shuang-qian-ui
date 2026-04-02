@@ -136,11 +136,15 @@ import {
   getPointTransferRecords
 } from '@/api/agency/user'
 import { messageSuccess, messageError } from '@/utils'
+import { useUserStoreWithOut } from '@/store/modules/user'
+import type { PointWalletVO, PointTransferRecordVO, DistributePointsParams } from '@/types/agency'
+
+const userStore = useUserStoreWithOut()
 
 const distributeFormRef = ref<FormInstance>()
 
 const loading = ref(false)
-const wallet = ref({
+const wallet = ref<PointWalletVO>({
   id: 0,
   userId: 0,
   balance: 0,
@@ -149,7 +153,7 @@ const wallet = ref({
   totalReceived: 0
 })
 
-const distributeForm = ref({
+const distributeForm = ref<DistributePointsParams>({
   userId: 0,
   pointAmount: 1,
   description: ''
@@ -172,19 +176,26 @@ const queryParams = ref({
 })
 
 const total = ref(0)
-const recordList = ref([])
+const recordList = ref<PointTransferRecordVO[]>([])
 
 /** 获取钱包信息 */
 function getWallet() {
-  // TODO: 需要从用户信息中获取当前登录用户 ID
-  // 这里暂时硬编码为 1，实际应该从 store 中获取
-  const userId = 1
+  const userId = userStore.getUser.id
+  if (!userId) {
+    messageError('未获取到用户信息，请重新登录')
+    return
+  }
   getPointWallet(userId)
-    .then((data) => {
-      wallet.value = data
+    .then((res) => {
+      if (res.code === 0) {
+        wallet.value = res.data
+      } else {
+        messageError(res.msg || '获取钱包信息失败')
+      }
     })
     .catch((error) => {
       console.error('获取钱包信息失败:', error)
+      messageError('获取钱包信息失败')
     })
 }
 
@@ -201,19 +212,24 @@ function handleDistribute() {
       return
     }
 
-    distributePoints(
-      distributeForm.value.userId,
-      distributeForm.value.pointAmount,
-      distributeForm.value.description
-    )
-      .then(() => {
-        messageSuccess('分配成功')
-        resetForm()
-        getWallet()
-        getRecordList()
+    distributePoints({
+      userId: distributeForm.value.userId,
+      pointAmount: distributeForm.value.pointAmount,
+      description: distributeForm.value.description
+    })
+      .then((res) => {
+        if (res.code === 0) {
+          messageSuccess('分配成功')
+          resetForm()
+          getWallet()
+          getRecordList()
+        } else {
+          messageError(res.msg || '分配积分失败')
+        }
       })
       .catch((error) => {
         console.error('分配积分失败:', error)
+        messageError('分配积分失败')
       })
   })
 }
@@ -253,15 +269,24 @@ function resetQuery() {
 function getRecordList() {
   loading.value = true
   getPointTransferRecords(queryParams.value)
-    .then((data) => {
-      // 后端返回的是数组格式，后续实现分页后会返回 { list, total } 格式
-      if (Array.isArray(data)) {
-        recordList.value = data
-        total.value = data.length
+    .then((res) => {
+      if (res.code === 0) {
+        const data = res.data
+        // 后端返回的是数组格式，后续实现分页后会返回 { list, total } 格式
+        if (Array.isArray(data)) {
+          recordList.value = data
+          total.value = data.length
+        } else {
+          recordList.value = (data as any).list || []
+          total.value = (data as any).total || 0
+        }
       } else {
-        recordList.value = data.list || []
-        total.value = data.total || 0
+        messageError(res.msg || '获取记录列表失败')
       }
+    })
+    .catch((error) => {
+      console.error('获取记录列表失败:', error)
+      messageError('获取记录列表失败')
     })
     .finally(() => {
       loading.value = false

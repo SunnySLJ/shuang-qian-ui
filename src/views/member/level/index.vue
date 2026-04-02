@@ -109,6 +109,7 @@ import { DICT_TYPE, getIntDictOptions } from '@/utils/dict'
 import { dateFormatter } from '@/utils/formatTime'
 import * as LevelApi from '@/api/member/level'
 import LevelForm from './LevelForm.vue'
+import type { MemberLevelVO } from '@/types/member'
 
 /** 会员等级管理 **/
 defineOptions({ name: 'MemberLevel' })
@@ -117,7 +118,7 @@ const message = useMessage() // 消息弹窗
 const { t } = useI18n() // 国际化
 
 const loading = ref(true) // 列表的加载中
-const list = ref([]) // 列表的数据
+const list = ref<MemberLevelVO[]>([]) // 列表的数据
 const queryParams = reactive({
   name: null,
   status: null
@@ -128,7 +129,15 @@ const queryFormRef = ref() // 搜索的表单
 const getList = async () => {
   loading.value = true
   try {
-    list.value = await LevelApi.getLevelList(queryParams)
+    const data = await LevelApi.getLevelList(queryParams)
+    if (data.code === 0) {
+      list.value = data.data || []
+    } else {
+      message.error(data.msg || '查询失败')
+    }
+  } catch (error) {
+    console.error('查询列表失败:', error)
+    message.error('查询列表失败')
   } finally {
     loading.value = false
   }
@@ -157,11 +166,17 @@ const handleDelete = async (id: number) => {
     // 删除的二次确认
     await message.delConfirm()
     // 发起删除
-    await LevelApi.deleteLevel(id)
-    message.success(t('common.delSuccess'))
-    // 刷新列表
-    await getList()
-  } catch {}
+    const res = await LevelApi.deleteLevel(id)
+    if (res.code === 0) {
+      message.success(t('common.delSuccess'))
+      // 刷新列表
+      await getList()
+    } else {
+      message.error(res.msg || '删除失败')
+    }
+  } catch (error) {
+    console.error('删除失败:', error)
+  }
 }
 
 /** 初始化 **/

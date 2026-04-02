@@ -35,15 +35,16 @@
 
 <script setup lang="ts">
 import { getAgencyConfigList, saveAgencyConfig } from '@/api/agency/user'
-import { messageSuccess } from '@/utils'
+import { messageSuccess, messageError } from '@/utils'
+import type { AgencyConfigVO } from '@/types/agency'
 
 const loading = ref(false)
-const list = ref([])
+const list = ref<AgencyConfigVO[]>([])
 
 const dialogVisible = ref(false)
 const dialogTitle = ref('')
-const formData = ref({
-  id: null,
+const formData = ref<AgencyConfigVO>({
+  id: undefined,
   configKey: '',
   configValue: '',
   description: ''
@@ -53,9 +54,17 @@ const formData = ref({
 function getList() {
   loading.value = true
   getAgencyConfigList()
-    .then((data) => {
-      // 后端返回的是数组格式
-      list.value = Array.isArray(data) ? data : []
+    .then((res) => {
+      if (res.code === 0) {
+        // 后端返回的是数组格式
+        list.value = res.data || []
+      } else {
+        messageError(res.msg || '查询列表失败')
+      }
+    })
+    .catch((error) => {
+      console.error('查询列表失败:', error)
+      messageError('查询列表失败')
     })
     .finally(() => {
       loading.value = false
@@ -63,7 +72,7 @@ function getList() {
 }
 
 /** 编辑 */
-function handleEdit(row: any) {
+function handleEdit(row: AgencyConfigVO) {
   formData.value = { ...row }
   dialogTitle.value = '编辑配置'
   dialogVisible.value = true
@@ -72,10 +81,18 @@ function handleEdit(row: any) {
 /** 提交 */
 function handleSubmit() {
   saveAgencyConfig(formData.value)
-    .then(() => {
-      messageSuccess('保存成功')
-      dialogVisible.value = false
-      getList()
+    .then((res) => {
+      if (res.code === 0) {
+        messageSuccess('保存成功')
+        dialogVisible.value = false
+        getList()
+      } else {
+        messageError(res.msg || '保存失败')
+      }
+    })
+    .catch((error) => {
+      console.error('保存配置失败:', error)
+      messageError('保存配置失败')
     })
 }
 

@@ -1,4 +1,6 @@
 import request from '@/config/axios'
+import type { AiChatRoleVO } from '@/types/ai'
+import type { CommonResult } from '@/config/axios'
 
 // AI 聊天角色 VO
 export interface ChatRoleVO {
@@ -23,61 +25,65 @@ export interface ChatRolePageReqVO {
   name?: string // 角色名称
   category?: string // 角色类别
   publicStatus: boolean // 是否公开
-  pageNo: number // 是否公开
-  pageSize: number // 是否公开
+  pageNo: number // 页码
+  pageSize: number // 页数
 }
 
 // AI 聊天角色 API
 export const ChatRoleApi = {
   // 查询聊天角色分页
-  getChatRolePage: async (params: any) => {
+  getChatRolePage: async (
+    params: ChatRolePageReqVO
+  ): Promise<CommonResult<{ list: AiChatRoleVO[]; total: number }>> => {
     return await request.get({ url: `/ai/chat-role/page`, params })
   },
 
   // 查询聊天角色详情
-  getChatRole: async (id: number) => {
-    return await request.get({ url: `/ai/chat-role/get?id=` + id })
+  getChatRole: async (id: number): Promise<CommonResult<AiChatRoleVO>> => {
+    return await request.get({ url: `/ai/chat-role/get`, params: { id } })
   },
 
   // 新增聊天角色
-  createChatRole: async (data: ChatRoleVO) => {
+  createChatRole: async (data: ChatRoleVO): Promise<CommonResult<void>> => {
     return await request.post({ url: `/ai/chat-role/create`, data })
   },
 
   // 修改聊天角色
-  updateChatRole: async (data: ChatRoleVO) => {
+  updateChatRole: async (data: ChatRoleVO): Promise<CommonResult<void>> => {
     return await request.put({ url: `/ai/chat-role/update`, data })
   },
 
   // 删除聊天角色
-  deleteChatRole: async (id: number) => {
-    return await request.delete({ url: `/ai/chat-role/delete?id=` + id })
+  deleteChatRole: async (id: number): Promise<CommonResult<void>> => {
+    return await request.delete({ url: `/ai/chat-role/delete`, params: { id } })
   },
 
   // ======= chat 聊天
 
   // 获取 my role
-  getMyPage: async (params: ChatRolePageReqVO) => {
+  getMyPage: async (
+    params: ChatRolePageReqVO
+  ): Promise<CommonResult<{ list: AiChatRoleVO[]; total: number }>> => {
     return await request.get({ url: `/ai/chat-role/my-page`, params })
   },
 
   // 获取角色分类
-  getCategoryList: async () => {
+  getCategoryList: async (): Promise<CommonResult<any[]>> => {
     return await request.get({ url: `/ai/chat-role/category-list` })
   },
 
   // 创建角色
-  createMy: async (data: ChatRoleVO) => {
+  createMy: async (data: ChatRoleVO): Promise<CommonResult<void>> => {
     return await request.post({ url: `/ai/chat-role/create-my`, data })
   },
 
   // 更新角色
-  updateMy: async (data: ChatRoleVO) => {
+  updateMy: async (data: ChatRoleVO): Promise<CommonResult<void>> => {
     return await request.put({ url: `/ai/chat-role/update-my`, data })
   },
 
   // 删除角色 my
-  deleteMy: async (id: number) => {
-    return await request.delete({ url: `/ai/chat-role/delete-my?id=` + id })
+  deleteMy: async (id: number): Promise<CommonResult<void>> => {
+    return await request.delete({ url: `/ai/chat-role/delete-my`, params: { id } })
   }
 }

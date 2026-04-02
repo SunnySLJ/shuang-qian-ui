@@ -102,14 +102,15 @@
 <script setup lang="ts">
 import { useRouter } from 'vue-router'
 import { getAgencyUserList, upgradeAgencyUser } from '@/api/agency/user'
-import { messageSuccess } from '@/utils'
+import { messageSuccess, messageError } from '@/utils'
+import type { AgencyUserVO } from '@/types/agency'
 
 const router = useRouter()
 const queryFormRef = ref(null)
 const upgradeFormRef = ref(null)
 
 const loading = ref(false)
-const list = ref([])
+const list = ref<AgencyUserVO[]>([])
 const total = ref(0)
 
 const queryParams = ref({
@@ -128,15 +129,24 @@ const upgradeForm = ref({
 function handleQuery() {
   loading.value = true
   getAgencyUserList(queryParams.value)
-    .then((data) => {
-      // 后端返回的是数组格式，后续实现分页后会返回 { list, total } 格式
-      if (Array.isArray(data)) {
-        list.value = data
-        total.value = data.length
+    .then((res) => {
+      if (res.code === 0) {
+        const data = res.data
+        // 后端返回的是数组格式，后续实现分页后会返回 { list, total } 格式
+        if (Array.isArray(data)) {
+          list.value = data
+          total.value = data.length
+        } else {
+          list.value = (data as any).list || []
+          total.value = (data as any).total || 0
+        }
       } else {
-        list.value = data.list || []
-        total.value = data.total || 0
+        messageError(res.msg || '查询失败')
       }
+    })
+    .catch((error) => {
+      console.error('查询列表失败:', error)
+      messageError('查询列表失败')
     })
     .finally(() => {
       loading.value = false
@@ -150,7 +160,7 @@ function resetQuery() {
 }
 
 /** 升级代理 */
-function handleUpgrade(row: any) {
+function handleUpgrade(row: AgencyUserVO) {
   upgradeForm.value.userId = row.userId
   dialogVisible.value = true
 }
@@ -158,15 +168,23 @@ function handleUpgrade(row: any) {
 /** 提交升级 */
 function handleSubmitUpgrade() {
   upgradeAgencyUser(upgradeForm.value.userId, upgradeForm.value.payFee)
-    .then(() => {
-      messageSuccess('升级成功')
-      dialogVisible.value = false
-      handleQuery()
+    .then((res) => {
+      if (res.code === 0) {
+        messageSuccess('升级成功')
+        dialogVisible.value = false
+        handleQuery()
+      } else {
+        messageError(res.msg || '升级失败')
+      }
+    })
+    .catch((error) => {
+      console.error('升级代理失败:', error)
+      messageError('升级代理失败')
     })
 }
 
 /** 查看详情 */
-function handleDetail(row: any) {
+function handleDetail(row: AgencyUserVO) {
   router.push({
     path: '/agency/user/detail',
     query: { id: row.id }

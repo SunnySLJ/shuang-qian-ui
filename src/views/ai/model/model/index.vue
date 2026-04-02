@@ -120,6 +120,7 @@ import { ModelApi, ModelVO } from '@/api/ai/model/model'
 import ModelForm from './ModelForm.vue'
 import { DICT_TYPE } from '@/utils/dict'
 import { ApiKeyApi, ApiKeyVO } from '@/api/ai/model/apiKey'
+import type { AiModelVO } from '@/types/ai'
 
 /** API 模型列表 */
 defineOptions({ name: 'AiModel' })
@@ -128,7 +129,7 @@ const message = useMessage() // 消息弹窗
 const { t } = useI18n() // 国际化
 
 const loading = ref(true) // 列表的加载中
-const list = ref<ModelVO[]>([]) // 列表的数据
+const list = ref<AiModelVO[]>([]) // 列表的数据
 const total = ref(0) // 列表的总页数
 const queryParams = reactive({
   pageNo: 1,
@@ -138,15 +139,22 @@ const queryParams = reactive({
   platform: undefined
 })
 const queryFormRef = ref() // 搜索的表单
-const apiKeyList = ref([] as ApiKeyVO[]) // API 密钥列表
+const apiKeyList = ref<AiApiKeyVO[]>([]) // API 密钥列表
 
 /** 查询列表 */
 const getList = async () => {
   loading.value = true
   try {
     const data = await ModelApi.getModelPage(queryParams)
-    list.value = data.list
-    total.value = data.total
+    if (data.code === 0) {
+      list.value = data.data?.list || []
+      total.value = data.data?.total || 0
+    } else {
+      message.error(data.msg || '查询失败')
+    }
+  } catch (error) {
+    console.error('查询列表失败:', error)
+    message.error('查询列表失败')
   } finally {
     loading.value = false
   }
@@ -176,17 +184,26 @@ const handleDelete = async (id: number) => {
     // 删除的二次确认
     await message.delConfirm()
     // 发起删除
-    await ModelApi.deleteModel(id)
-    message.success(t('common.delSuccess'))
-    // 刷新列表
-    await getList()
-  } catch {}
+    const res = await ModelApi.deleteModel(id)
+    if (res.code === 0) {
+      message.success(t('common.delSuccess'))
+      // 刷新列表
+      await getList()
+    } else {
+      message.error(res.msg || '删除失败')
+    }
+  } catch (error) {
+    console.error('删除失败:', error)
+  }
 }
 
 /** 初始化 **/
 onMounted(async () => {
   await getList()
   // 获得下拉数据
-  apiKeyList.value = await ApiKeyApi.getApiKeySimpleList()
+  const res = await ApiKeyApi.getApiKeySimpleList()
+  if (res.code === 0) {
+    apiKeyList.value = res.data || []
+  }
 })
 </script>

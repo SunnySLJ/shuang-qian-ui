@@ -1,4 +1,6 @@
 import request from '@/config/axios'
+import type { AiKnowledgeVO } from '@/types/ai'
+import type { CommonResult } from '@/config/axios'
 
 // AI 知识库 VO
 export interface KnowledgeVO {
@@ -13,32 +15,34 @@ export interface KnowledgeVO {
 // AI 知识库 API
 export const KnowledgeApi = {
   // 查询知识库分页
-  getKnowledgePage: async (params: any) => {
+  getKnowledgePage: async (
+    params: any
+  ): Promise<CommonResult<{ list: AiKnowledgeVO[]; total: number }>> => {
     return await request.get({ url: `/ai/knowledge/page`, params })
   },
 
   // 查询知识库详情
-  getKnowledge: async (id: number) => {
-    return await request.get({ url: `/ai/knowledge/get?id=` + id })
+  getKnowledge: async (id: number): Promise<CommonResult<AiKnowledgeVO>> => {
+    return await request.get({ url: `/ai/knowledge/get`, params: { id } })
   },
 
   // 新增知识库
-  createKnowledge: async (data: KnowledgeVO) => {
+  createKnowledge: async (data: KnowledgeVO): Promise<CommonResult<void>> => {
     return await request.post({ url: `/ai/knowledge/create`, data })
   },
 
   // 修改知识库
-  updateKnowledge: async (data: KnowledgeVO) => {
+  updateKnowledge: async (data: KnowledgeVO): Promise<CommonResult<void>> => {
     return await request.put({ url: `/ai/knowledge/update`, data })
   },
 
   // 删除知识库
-  deleteKnowledge: async (id: number) => {
-    return await request.delete({ url: `/ai/knowledge/delete?id=` + id })
+  deleteKnowledge: async (id: number): Promise<CommonResult<void>> => {
+    return await request.delete({ url: `/ai/knowledge/delete`, params: { id } })
   },
 
   // 获取知识库简单列表
-  getSimpleKnowledgeList: async () => {
+  getSimpleKnowledgeList: async (): Promise<CommonResult<AiKnowledgeVO[]>> => {
     return await request.get({ url: `/ai/knowledge/simple-list` })
   }
 }

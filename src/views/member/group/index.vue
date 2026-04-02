@@ -107,6 +107,7 @@ import { DICT_TYPE, getIntDictOptions } from '@/utils/dict'
 import { dateFormatter } from '@/utils/formatTime'
 import * as GroupApi from '@/api/member/group'
 import GroupForm from './GroupForm.vue'
+import type { MemberGroupVO } from '@/types/member'
 
 /** 用户分组管理 **/
 defineOptions({ name: 'MemberGroup' })
@@ -116,7 +117,7 @@ const { t } = useI18n() // 国际化
 
 const loading = ref(true) // 列表的加载中
 const total = ref(0) // 列表的总页数
-const list = ref([]) // 列表的数据
+const list = ref<MemberGroupVO[]>([]) // 列表的数据
 const queryParams = reactive({
   pageNo: 1,
   pageSize: 10,
@@ -131,8 +132,15 @@ const getList = async () => {
   loading.value = true
   try {
     const data = await GroupApi.getGroupPage(queryParams)
-    list.value = data.list
-    total.value = data.total
+    if (data.code === 0) {
+      list.value = data.data?.list || []
+      total.value = data.data?.total || 0
+    } else {
+      message.error(data.msg || '查询失败')
+    }
+  } catch (error) {
+    console.error('查询列表失败:', error)
+    message.error('查询列表失败')
   } finally {
     loading.value = false
   }
@@ -162,11 +170,17 @@ const handleDelete = async (id: number) => {
     // 删除的二次确认
     await message.delConfirm()
     // 发起删除
-    await GroupApi.deleteGroup(id)
-    message.success(t('common.delSuccess'))
-    // 刷新列表
-    await getList()
-  } catch {}
+    const res = await GroupApi.deleteGroup(id)
+    if (res.code === 0) {
+      message.success(t('common.delSuccess'))
+      // 刷新列表
+      await getList()
+    } else {
+      message.error(res.msg || '删除失败')
+    }
+  } catch (error) {
+    console.error('删除失败:', error)
+  }
 }
 
 /** 初始化 **/

@@ -144,12 +144,14 @@ import {
   getPointTransactionList,
   getPointTransferRecords
 } from '@/api/agency/user'
+import { messageError } from '@/utils'
+import type { AgencyUserVO, PointTransactionVO, PointTransferRecordVO } from '@/types/agency'
 
 const route = useRoute()
 const router = useRouter()
 
 const activeTab = ref('children')
-const detail = ref({
+const detail = ref<AgencyUserVO>({
   id: 0,
   userId: 0,
   nickname: '',
@@ -163,7 +165,7 @@ const detail = ref({
 
 // 下级代理列表
 const childrenLoading = ref(false)
-const childrenList = ref([])
+const childrenList = ref<AgencyUserVO[]>([])
 const childrenTotal = ref(0)
 const childrenQuery = ref({
   userId: 0,
@@ -174,7 +176,7 @@ const childrenQuery = ref({
 
 // 积分流水
 const transactionLoading = ref(false)
-const transactionList = ref([])
+const transactionList = ref<PointTransactionVO[]>([])
 const transactionTotal = ref(0)
 const transactionQuery = ref({
   userId: 0,
@@ -184,7 +186,7 @@ const transactionQuery = ref({
 
 // 分配记录
 const transferLoading = ref(false)
-const transferList = ref([])
+const transferList = ref<PointTransferRecordVO[]>([])
 const transferTotal = ref(0)
 const transferQuery = ref({
   userId: 0,
@@ -202,14 +204,19 @@ function getDetail() {
   }
 
   getAgencyUser(id)
-    .then((data) => {
-      detail.value = data
-      childrenQuery.value.userId = data.userId
-      transactionQuery.value.userId = data.userId
-      transferQuery.value.userId = data.userId
+    .then((res) => {
+      if (res.code === 0) {
+        detail.value = res.data
+        childrenQuery.value.userId = res.data.userId
+        transactionQuery.value.userId = res.data.userId
+        transferQuery.value.userId = res.data.userId
+      } else {
+        messageError(res.msg || '获取代理详情失败')
+      }
     })
     .catch((error) => {
       console.error('获取代理详情失败:', error)
+      messageError('获取代理详情失败')
     })
 }
 
@@ -220,15 +227,24 @@ function getChildrenList() {
     childrenQuery.value.userId,
     childrenQuery.value.level
   )
-    .then((data) => {
-      // 后端返回的是数组格式，后续实现分页后会返回 { list, total } 格式
-      if (Array.isArray(data)) {
-        childrenList.value = data
-        childrenTotal.value = data.length
+    .then((res) => {
+      if (res.code === 0) {
+        const data = res.data
+        // 后端返回的是数组格式，后续实现分页后会返回 { list, total } 格式
+        if (Array.isArray(data)) {
+          childrenList.value = data
+          childrenTotal.value = data.length
+        } else {
+          childrenList.value = (data as any).list || []
+          childrenTotal.value = (data as any).total || 0
+        }
       } else {
-        childrenList.value = data.list || []
-        childrenTotal.value = data.total || 0
+        messageError(res.msg || '获取下级代理列表失败')
       }
+    })
+    .catch((error) => {
+      console.error('获取下级代理列表失败:', error)
+      messageError('获取下级代理列表失败')
     })
     .finally(() => {
       childrenLoading.value = false
@@ -239,15 +255,24 @@ function getChildrenList() {
 function getTransactionList() {
   transactionLoading.value = true
   getPointTransactionList(transactionQuery.value)
-    .then((data) => {
-      // 后端返回的是数组格式，后续实现分页后会返回 { list, total } 格式
-      if (Array.isArray(data)) {
-        transactionList.value = data
-        transactionTotal.value = data.length
+    .then((res) => {
+      if (res.code === 0) {
+        const data = res.data
+        // 后端返回的是数组格式，后续实现分页后会返回 { list, total } 格式
+        if (Array.isArray(data)) {
+          transactionList.value = data
+          transactionTotal.value = data.length
+        } else {
+          transactionList.value = (data as any).list || []
+          transactionTotal.value = (data as any).total || 0
+        }
       } else {
-        transactionList.value = data.list || []
-        transactionTotal.value = data.total || 0
+        messageError(res.msg || '获取积分流水失败')
       }
+    })
+    .catch((error) => {
+      console.error('获取积分流水失败:', error)
+      messageError('获取积分流水失败')
     })
     .finally(() => {
       transactionLoading.value = false
@@ -258,15 +283,24 @@ function getTransactionList() {
 function getTransferList() {
   transferLoading.value = true
   getPointTransferRecords(transferQuery.value)
-    .then((data) => {
-      // 后端返回的是数组格式，后续实现分页后会返回 { list, total } 格式
-      if (Array.isArray(data)) {
-        transferList.value = data
-        transferTotal.value = data.length
+    .then((res) => {
+      if (res.code === 0) {
+        const data = res.data
+        // 后端返回的是数组格式，后续实现分页后会返回 { list, total } 格式
+        if (Array.isArray(data)) {
+          transferList.value = data
+          transferTotal.value = data.length
+        } else {
+          transferList.value = (data as any).list || []
+          transferTotal.value = (data as any).total || 0
+        }
       } else {
-        transferList.value = data.list || []
-        transferTotal.value = data.total || 0
+        messageError(res.msg || '获取分配记录失败')
       }
+    })
+    .catch((error) => {
+      console.error('获取分配记录失败:', error)
+      messageError('获取分配记录失败')
     })
     .finally(() => {
       transferLoading.value = false
@@ -279,7 +313,7 @@ function handleBack() {
 }
 
 /** 查看详情 */
-function handleViewDetail(row: any) {
+function handleViewDetail(row: AgencyUserVO) {
   router.push({
     path: '/agency/user/detail',
     query: { id: row.id }
